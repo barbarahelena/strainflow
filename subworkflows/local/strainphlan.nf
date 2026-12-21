@@ -14,6 +14,7 @@ include { STRAINPHLAN_MERGETABLES                       } from '../../modules/lo
 workflow STRAINPHLAN {
     take:
     metaphlan_index
+    metaphlan_db
     sambz
     samplesheet
     metaphlan_table
@@ -24,11 +25,20 @@ workflow STRAINPHLAN {
     mutation_rates
 
     main:
-    STRAINPHLAN_MAKEDB( metaphlan_index )
+    //
+    // Use the MetaPhlAn database given with --metaphlan_db, or download the one named by --metaphlan_index
+    //
+    ch_db = channel.empty()
+    if (metaphlan_db) {
+        ch_db = channel.value(file(metaphlan_db, checkIfExists: true))
+    } else {
+        STRAINPHLAN_MAKEDB( metaphlan_index )
+        ch_db = STRAINPHLAN_MAKEDB.out.db
+    }
 
     STRAINPHLAN_SAMPLETOMARKERS(
         sambz,
-        STRAINPHLAN_MAKEDB.out.db
+        ch_db
     )
 
     ch_markers = STRAINPHLAN_SAMPLETOMARKERS.out.markers.collect { _meta, markers -> markers }
@@ -36,7 +46,7 @@ workflow STRAINPHLAN {
 
     STRAINPHLAN_GETSGB (
         ch_markers,
-        STRAINPHLAN_MAKEDB.out.db
+        ch_db
     )
 
     if(STRAINPHLAN_GETSGB.out.clades){
@@ -47,13 +57,13 @@ workflow STRAINPHLAN {
 
         STRAINPHLAN_EXTRACTMARKERS (
             ch_clades,
-            STRAINPHLAN_MAKEDB.out.db
+            ch_db
         )
 
         STRAINPHLAN_STRAINPHLAN(
             ch_markers,
             STRAINPHLAN_EXTRACTMARKERS.out.dbmarkers,
-            STRAINPHLAN_MAKEDB.out.db,
+            ch_db,
             sample_with_n_markers,
             marker_in_n_samples,
             sample_markers_filter,

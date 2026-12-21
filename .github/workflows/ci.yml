@@ -69,3 +69,15 @@ jobs:
 
       - name: Show collected software versions
         run: cat results/pipeline_info/nf_core_pipeline_software_mqc_versions.yml
+
+      - name: Run pipeline in stub mode with an existing MetaPhlAn database
+        run: |
+          mkdir -p stub_data/metaphlan_db
+          touch stub_data/metaphlan_db/mpa_stub.pkl
+          nextflow run ${GITHUB_WORKSPACE} \
+            -profile test,docker \
+            -stub \
+            --input stub_data/samplesheet.csv \
+            --profiles stub_data/merged_abundance_table.tsv \
+            --metaphlan_db stub_data/metaphlan_db \
+            --outdir results_metaphlan_db
