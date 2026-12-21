@@ -1,12 +1,11 @@
-name: nf-core CI
-# This workflow runs the pipeline with the minimal test dataset to check that it completes without any syntax errors
+name: CI
+# Lint the pipeline (strict syntax) and run it end to end in stub mode with the pipeline containers
 on:
   push:
     branches:
-      - dev
+      - master
   pull_request:
-  release:
-    types: [published]
+  workflow_dispatch:
 
 env:
   NXF_ANSI_LOG: false
@@ -16,31 +15,57 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
-    name: Run pipeline with test data
-    # Only run on push if this is the nf-core dev branch (merged PRs)
-    if: "${{ github.event_name != 'push' || (github.event_name == 'push' && github.repository == 'nf-core/strainflow') }}"
+  lint:
+    name: nextflow lint
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        NXF_VER:
-          - "23.04.0"
-          - "latest-everything"
     steps:
       - name: Check out pipeline code
-        uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11 # v4
+        uses: actions/checkout@v7
 
       - name: Install Nextflow
-        uses: nf-core/setup-nextflow@v1
+        uses: nf-core/setup-nextflow@v3
+
+      - name: Lint pipeline
+        run: nextflow lint .
+
+  stub:
+    name: Stub run (Nextflow ${{ matrix.NXF_VER }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        NXF_VER:
+          - "25.10.0" # minimum version in nextflow.config
+          - "latest-stable"
+    steps:
+      - name: Check out pipeline code
+        uses: actions/checkout@v7
+
+      - name: Install Nextflow
+        uses: nf-core/setup-nextflow@v3
         with:
           version: "${{ matrix.NXF_VER }}"
 
-      - name: Disk space cleanup
-        uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
-
-      - name: Run pipeline with test data
-        # TODO nf-core: You can customise CI pipeline run tests as required
-        # For example: adding multiple test runs with different parameters
-        # Remember that you can parallelise this by using strategy.matrix
+      - name: Create stub input data
         run: |
-          nextflow run ${GITHUB_WORKSPACE} -profile test,docker --outdir ./results
+          mkdir -p stub_data
+          for sample in s1 s2 s3; do touch stub_data/${sample}.sam.bz2; done
+          touch stub_data/merged_abundance_table.tsv
+          {
+            echo "sampleID,subjectID,timepoint,sambz"
+            echo "s1,subjA,1,stub_data/s1.sam.bz2"
+            echo "s2,subjA,2,stub_data/s2.sam.bz2"
+            echo "s3,subjB,1,stub_data/s3.sam.bz2"
+          } > stub_data/samplesheet.csv
+
+      - name: Run pipeline in stub mode
+        run: |
+          nextflow run ${GITHUB_WORKSPACE} \
+            -profile test,docker \
+            -stub \
+            --input stub_data/samplesheet.csv \
+            --profiles stub_data/merged_abundance_table.tsv \
+            --outdir results
+
+      - name: Show collected software versions
+        run: cat results/pipeline_info/nf_core_pipeline_software_mqc_versions.yml
