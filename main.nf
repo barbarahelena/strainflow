@@ -73,7 +73,8 @@ workflow {
         args,
         params.outdir,
         params.input,
-        params.profiles
+        params.profiles,
+        params.metaphlan_db
     )
 
     //
