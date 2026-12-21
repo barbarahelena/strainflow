@@ -31,8 +31,9 @@ include { PIPELINE_COMPLETION       } from './subworkflows/local/utils_nfcore_st
 workflow NFCORE_STRAINFLOW {
 
     take:
-    samplesheet // channel: samplesheet read in from --input
-    profiles
+    samplesheet // channel: [ val(meta), [ path(sambz) ] ] read in from --input
+    metadata    // channel: path(samplesheet), used as sample metadata
+    profiles    // channel: path(merged MetaPhlAn table) from --profiles
 
     main:
 
@@ -41,6 +42,7 @@ workflow NFCORE_STRAINFLOW {
     //
     STRAINFLOW (
         samplesheet,
+        metadata,
         profiles
     )
 
@@ -64,6 +66,8 @@ workflow {
     PIPELINE_INITIALISATION (
         params.version,
         params.help,
+        params.help_full,
+        params.show_hidden,
         params.validate_params,
         params.monochrome_logs,
         args,
@@ -77,6 +81,7 @@ workflow {
     //
     NFCORE_STRAINFLOW (
         PIPELINE_INITIALISATION.out.samplesheet,
+        PIPELINE_INITIALISATION.out.metadata,
         PIPELINE_INITIALISATION.out.profiles
     )
 
