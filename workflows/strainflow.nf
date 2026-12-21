@@ -32,6 +32,7 @@ workflow STRAINFLOW {
     // SUBWORKFLOW: StrainPhlan
     //
     STRAINPHLAN (
+        params.metaphlan_index,
         ch_samplesheet,
         ch_metadata,
         ch_profiles,

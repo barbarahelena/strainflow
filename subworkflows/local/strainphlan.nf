@@ -13,6 +13,7 @@ include { STRAINPHLAN_MERGETABLES                       } from '../../modules/lo
 
 workflow STRAINPHLAN {
     take:
+    metaphlan_index
     sambz
     samplesheet
     metaphlan_table
@@ -23,7 +24,7 @@ workflow STRAINPHLAN {
     mutation_rates
 
     main:
-    STRAINPHLAN_MAKEDB( )
+    STRAINPHLAN_MAKEDB( metaphlan_index )
 
     STRAINPHLAN_SAMPLETOMARKERS(
         sambz,

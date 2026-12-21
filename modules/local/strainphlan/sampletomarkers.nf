@@ -10,8 +10,7 @@ process STRAINPHLAN_SAMPLETOMARKERS {
     path(database)
 
     output:
-    // Change this back to json.bz2 for metaphlan 4.1.1
-    tuple val(meta), path("consensus_markers/*.pkl")        , emit: markers
+    tuple val(meta), path("consensus_markers/*.json.bz2")        , emit: markers
     tuple val("${task.process}"), val('metaphlan'), eval('metaphlan --version 2>&1 | grep -o "version [^ ]*" | head -n1 | cut -d " " -f2'), topic: versions
 
     script:
@@ -31,6 +30,6 @@ process STRAINPHLAN_SAMPLETOMARKERS {
     def prefix = task.ext.prefix ?: "${meta.id}"
     """
     mkdir consensus_markers
-    touch consensus_markers/${prefix}.pkl
+    touch consensus_markers/${prefix}.json.bz2
     """
 }

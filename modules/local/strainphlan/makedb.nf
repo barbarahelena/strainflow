@@ -1,7 +1,10 @@
 process STRAINPHLAN_MAKEDB {
     label 'process_medium'
     label 'metaphlan'
-    storeDir 'db'
+    storeDir "db/${index}"
+
+    input:
+    val index
 
     output:
     path "metaphlan_db"         , emit: db
@@ -12,14 +15,15 @@ process STRAINPHLAN_MAKEDB {
     """
     metaphlan \\
         --install \\
+        --index ${index} \\
         --nproc $task.cpus \\
-        --bowtie2db metaphlan_db \\
+        --db_dir metaphlan_db \\
         $args
     """
 
     stub:
     """
     mkdir metaphlan_db
-    touch metaphlan_db/mpa_stub.pkl
+    touch metaphlan_db/${index}.pkl
     """
 }

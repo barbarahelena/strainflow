@@ -11,7 +11,7 @@ process STRAINPHLAN_EXTRACTMARKERS {
 
     output:
     tuple val(clade), path("db_markers/*.fna")  , emit: dbmarkers
-    tuple val("${task.process}"), val('strainphlan'), eval('strainphlan --version 2>&1 | grep -o "version [^ ]*" | head -n1 | cut -d " " -f2'), topic: versions
+    tuple val("${task.process}"), val('strainphlan'), eval('strainphlan --version -o . 2>&1 | grep -o "version [^ ]*" | head -n1 | cut -d " " -f2'), topic: versions
 
     script:
     """

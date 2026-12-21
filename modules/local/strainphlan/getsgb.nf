@@ -10,7 +10,7 @@ process STRAINPHLAN_GETSGB {
 
     output:
     path("clades/*.tsv")                   , emit: clades
-    tuple val("${task.process}"), val('strainphlan'), eval('strainphlan --version 2>&1 | grep -o "version [^ ]*" | head -n1 | cut -d " " -f2'), topic: versions
+    tuple val("${task.process}"), val('strainphlan'), eval('strainphlan --version -o . 2>&1 | grep -o "version [^ ]*" | head -n1 | cut -d " " -f2'), topic: versions
 
     script:
     """
@@ -24,7 +24,7 @@ process STRAINPHLAN_GETSGB {
         --mutation_rates \\
         -n ${task.cpus} \\
         --sample_with_n_markers 20 \\
-        --marker_in_n_samples 50 \\
+        --marker_in_n_samples_perc 50 \\
         --sample_with_n_markers_after_filt 10 \\
 		--print_clades_only \\
         -o clades

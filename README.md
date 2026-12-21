@@ -36,7 +36,7 @@ sampleID	subjectID	sambz	timepoint
 S1000_BA	S1000	data/S1000_BA.sam.bz2	baseline
 S1000_FU	S1000	data/S1000_FU.sam.bz2	follow-up
 ```
-Each row represents a sam.bz2 file resulting from Metaphlan (4.0.5). You will also need the merged profile (txt) table as produced by Metaphlan.
+Each row represents a sam.bz2 file resulting from MetaPhlAn (4.2.2, with the database set by `--metaphlan_index`). You will also need the merged profile (txt) table as produced by Metaphlan.
 
 Now, you can run the pipeline using:
 

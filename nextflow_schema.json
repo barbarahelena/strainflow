@@ -272,17 +272,29 @@
         }
     ],
     "properties": {
+        "metaphlan_index": {
+            "type": "string",
+            "default": "mpa_vJan25_CHOCOPhlAnSGB_202503",
+            "description": "MetaPhlAn database index to install and use for StrainPhlAn.",
+            "help_text": "Must be the database the input .sam.bz2 files were made with. The default is the database of MetaPhlAn 4.2."
+        },
         "sample_with_n_markers": {
             "type": "integer",
-            "default": 20
+            "default": 20,
+            "description": "Minimum number of markers for a sample to be primary (StrainPhlAn --sample_with_n_markers)."
         },
         "marker_in_n_samples": {
             "type": "integer",
-            "default": 50
+            "default": 50,
+            "description": "Minimum percentage of primary samples to keep a marker (StrainPhlAn --marker_in_n_samples_perc)."
         },
         "phylophlan_mode": {
             "type": "string",
-            "default": "accurate"
+            "default": "accurate",
+            "enum": [
+                "accurate",
+                "fast"
+            ]
         },
         "mutation_rates": {
             "type": "boolean",
@@ -290,7 +302,8 @@
         },
         "sample_markers_filter": {
             "type": "integer",
-            "default": 10
+            "default": 10,
+            "description": "Minimum number of markers after filtering to keep a sample (StrainPhlAn --sample_with_n_markers_after_filt)."
         }
     }
 }
