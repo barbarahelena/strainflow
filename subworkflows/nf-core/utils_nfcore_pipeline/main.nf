@@ -2,9 +2,6 @@
 // Subworkflow with utility functions specific to the nf-core pipeline template
 //
 
-import org.yaml.snakeyaml.Yaml
-import nextflow.extension.FilesEx
-
 /*
 ========================================================================================
     SUBWORKFLOW DEFINITION
@@ -34,14 +31,14 @@ workflow UTILS_NFCORE_PIPELINE {
 //  Warn if a -profile or Nextflow config has not been provided to run the pipeline
 //
 def checkConfigProvided() {
-    valid_config = true
+    def valid_config = true
     if (workflow.profile == 'standard' && workflow.configFiles.size() <= 1) {
-        log.warn "[$workflow.manifest.name] You are attempting to run the pipeline without any custom configuration!\n\n" +
+        log.warn("[$workflow.manifest.name] You are attempting to run the pipeline without any custom configuration!\n\n" +
             "This will be dependent on your local compute environment but can be achieved via one or more of the following:\n" +
             "   (1) Using an existing pipeline profile e.g. `-profile docker` or `-profile singularity`\n" +
             "   (2) Using an existing nf-core/configs for your Institution e.g. `-profile crick` or `-profile uppmax`\n" +
             "   (3) Using your own local custom config e.g. `-c /path/to/your/custom.config`\n\n" +
-            "Please refer to the quick start section and usage docs for the pipeline.\n "
+            "Please refer to the quick start section and usage docs for the pipeline.\n ")
         valid_config = false
     }
     return valid_config
@@ -52,12 +49,12 @@ def checkConfigProvided() {
 //
 def checkProfileProvided(nextflow_cli_args) {
     if (workflow.profile.endsWith(',')) {
-        error "The `-profile` option cannot end with a trailing comma, please remove it and re-run the pipeline!\n" +
-            "HINT: A common mistake is to provide multiple values separated by spaces e.g. `-profile test, docker`.\n"
+        error("The `-profile` option cannot end with a trailing comma, please remove it and re-run the pipeline!\n" +
+            "HINT: A common mistake is to provide multiple values separated by spaces e.g. `-profile test, docker`.\n")
     }
     if (nextflow_cli_args[0]) {
-        log.warn "nf-core pipelines do not accept positional arguments. The positional argument `${nextflow_cli_args[0]}` has been detected.\n" +
-            "HINT: A common mistake is to provide multiple values separated by spaces e.g. `-profile test, docker`.\n"
+        log.warn("nf-core pipelines do not accept positional arguments. The positional argument `${nextflow_cli_args[0]}` has been detected.\n" +
+            "HINT: A common mistake is to provide multiple values separated by spaces e.g. `-profile test, docker`.\n")
     }
 }
 
@@ -78,7 +75,7 @@ def workflowCitation() {
 // Generate workflow version string
 //
 def getWorkflowVersion() {
-    String version_string = ""
+    def version_string = "" as String
     if (workflow.manifest.version) {
         def prefix_v = workflow.manifest.version[0] != 'v' ? 'v' : ''
         version_string += "${prefix_v}${workflow.manifest.version}"
@@ -96,8 +93,8 @@ def getWorkflowVersion() {
 // Get software versions for pipeline
 //
 def processVersionsFromYAML(yaml_file) {
-    Yaml yaml = new Yaml()
-    versions = yaml.load(yaml_file).collectEntries { k, v -> [ k.tokenize(':')[-1], v ] }
+    def yaml = new org.yaml.snakeyaml.Yaml()
+    def versions = yaml.load(yaml_file).collectEntries { k, v -> [ k.tokenize(':')[-1], v ] }
     return yaml.dumpAsMap(versions).trim()
 }
 
@@ -118,9 +115,9 @@ def workflowVersionToYAML() {
 def softwareVersionsToYAML(ch_versions) {
     return ch_versions
                 .unique()
-                .map { processVersionsFromYAML(it) }
+                .map { version -> processVersionsFromYAML(version) }
                 .unique()
-                .mix(Channel.of(workflowVersionToYAML()))
+                .mix(channel.of(workflowVersionToYAML()))
 }
 
 //
@@ -128,19 +125,19 @@ def softwareVersionsToYAML(ch_versions) {
 //
 def paramsSummaryMultiqc(summary_params) {
     def summary_section = ''
-    for (group in summary_params.keySet()) {
+    summary_params.keySet().each { group ->
         def group_params = summary_params.get(group)  // This gets the parameters of that particular group
         if (group_params) {
             summary_section += "    <p style=\"font-size:110%\"><b>$group</b></p>\n"
             summary_section += "    <dl class=\"dl-horizontal\">\n"
-            for (param in group_params.keySet()) {
+            group_params.keySet().each { param ->
                 summary_section += "        <dt>$param</dt><dd><samp>${group_params.get(param) ?: '<span style=\"color:#999999;\">N/A</a>'}</samp></dd>\n"
             }
             summary_section += "    </dl>\n"
         }
     }
 
-    String yaml_file_text  = "id: '${workflow.manifest.name.replace('/','-')}-summary'\n"
+    def yaml_file_text     = "id: '${workflow.manifest.name.replace('/','-')}-summary'\n"
     yaml_file_text        += "description: ' - this information is collected when the pipeline is started.'\n"
     yaml_file_text        += "section_name: '${workflow.manifest.name} Workflow Summary'\n"
     yaml_file_text        += "section_href: 'https://github.com/${workflow.manifest.name}'\n"
@@ -155,8 +152,8 @@ def paramsSummaryMultiqc(summary_params) {
 // nf-core logo
 //
 def nfCoreLogo(monochrome_logs=true) {
-    Map colors = logColours(monochrome_logs)
-    String.format(
+    def colors = logColours(monochrome_logs) as Map
+    return String.format(
         """\n
         ${dashedLine(monochrome_logs)}
                                                 ${colors.green},--.${colors.black}/${colors.green},-.${colors.reset}
@@ -174,7 +171,7 @@ def nfCoreLogo(monochrome_logs=true) {
 // Return dashed line
 //
 def dashedLine(monochrome_logs=true) {
-    Map colors = logColours(monochrome_logs)
+    def colors = logColours(monochrome_logs) as Map
     return "-${colors.dim}----------------------------------------------------${colors.reset}-"
 }
 
@@ -182,7 +179,7 @@ def dashedLine(monochrome_logs=true) {
 // ANSII colours used for terminal logging
 //
 def logColours(monochrome_logs=true) {
-    Map colorcodes = [:]
+    def colorcodes = [:] as Map
 
     // Reset / Meta
     colorcodes['reset']      = monochrome_logs ? '' : "\033[0m"
@@ -256,14 +253,16 @@ def attachMultiqcReport(multiqc_report) {
             mqc_report = multiqc_report.getVal()
             if (mqc_report.getClass() == ArrayList && mqc_report.size() >= 1) {
                 if (mqc_report.size() > 1) {
-                    log.warn "[$workflow.manifest.name] Found multiple reports from process 'MULTIQC', will use only one"
+                    log.warn("[$workflow.manifest.name] Found multiple reports from process 'MULTIQC', will use only one")
                 }
                 mqc_report = mqc_report[0]
             }
         }
-    } catch (all) {
+    }
+    catch (Exception e) {
+        log.debug(e.toString())
         if (multiqc_report) {
-            log.warn "[$workflow.manifest.name] Could not attach MultiQC report to summary email"
+            log.warn("[$workflow.manifest.name] Could not attach MultiQC report to summary email")
         }
     }
     return mqc_report
@@ -281,7 +280,7 @@ def completionEmail(summary_params, email, email_on_fail, plaintext_email, outdi
     }
 
     def summary = [:]
-    for (group in summary_params.keySet()) {
+    summary_params.keySet().each { group ->
         summary << summary_params[group]
     }
 
@@ -290,9 +289,15 @@ def completionEmail(summary_params, email, email_on_fail, plaintext_email, outdi
     misc_fields['Date Completed']            = workflow.complete
     misc_fields['Pipeline script file path'] = workflow.scriptFile
     misc_fields['Pipeline script hash ID']   = workflow.scriptId
-    if (workflow.repository) misc_fields['Pipeline repository Git URL']    = workflow.repository
-    if (workflow.commitId)   misc_fields['Pipeline repository Git Commit'] = workflow.commitId
-    if (workflow.revision)   misc_fields['Pipeline Git branch/tag']        = workflow.revision
+    if (workflow.repository) {
+        misc_fields['Pipeline repository Git URL']    = workflow.repository
+    }
+    if (workflow.commitId) {
+        misc_fields['Pipeline repository Git Commit'] = workflow.commitId
+    }
+    if (workflow.revision) {
+        misc_fields['Pipeline Git branch/tag']        = workflow.revision
+    }
     misc_fields['Nextflow Version']           = workflow.nextflow.version
     misc_fields['Nextflow Build']             = workflow.nextflow.build
     misc_fields['Nextflow Compile Timestamp'] = workflow.nextflow.timestamp
@@ -338,33 +343,37 @@ def completionEmail(summary_params, email, email_on_fail, plaintext_email, outdi
     def sendmail_html          = sendmail_template.toString()
 
     // Send the HTML e-mail
-    Map colors = logColours(monochrome_logs)
+    def colors = logColours(monochrome_logs) as Map
     if (email_address) {
         try {
-            if (plaintext_email) { throw GroovyException('Send plaintext e-mail, not HTML') }
+            if (plaintext_email) {
+                throw new org.codehaus.groovy.GroovyException('Send plaintext e-mail, not HTML')
+            }
             // Try to send HTML e-mail using sendmail
             def sendmail_tf = new File(workflow.launchDir.toString(), ".sendmail_tmp.html")
             sendmail_tf.withWriter { w -> w << sendmail_html }
             [ 'sendmail', '-t' ].execute() << sendmail_html
-            log.info "-${colors.purple}[$workflow.manifest.name]${colors.green} Sent summary e-mail to $email_address (sendmail)-"
-        } catch (all) {
+            log.info("-${colors.purple}[$workflow.manifest.name]${colors.green} Sent summary e-mail to $email_address (sendmail)-")
+        }
+        catch (Exception e) {
+            log.debug(e.toString())
             // Catch failures and try with plaintext
             def mail_cmd = [ 'mail', '-s', subject, '--content-type=text/html', email_address ]
             mail_cmd.execute() << email_html
-            log.info "-${colors.purple}[$workflow.manifest.name]${colors.green} Sent summary e-mail to $email_address (mail)-"
+            log.info("-${colors.purple}[$workflow.manifest.name]${colors.green} Sent summary e-mail to $email_address (mail)-")
         }
     }
 
     // Write summary e-mail HTML to a file
     def output_hf = new File(workflow.launchDir.toString(), ".pipeline_report.html")
     output_hf.withWriter { w -> w << email_html }
-    FilesEx.copyTo(output_hf.toPath(), "${outdir}/pipeline_info/pipeline_report.html");
+    nextflow.extension.FilesEx.copyTo(output_hf.toPath(), "${outdir}/pipeline_info/pipeline_report.html")
     output_hf.delete()
 
     // Write summary e-mail TXT to a file
     def output_tf = new File(workflow.launchDir.toString(), ".pipeline_report.txt")
     output_tf.withWriter { w -> w << email_txt }
-    FilesEx.copyTo(output_tf.toPath(), "${outdir}/pipeline_info/pipeline_report.txt");
+    nextflow.extension.FilesEx.copyTo(output_tf.toPath(), "${outdir}/pipeline_info/pipeline_report.txt")
     output_tf.delete()
 }
 
@@ -372,15 +381,15 @@ def completionEmail(summary_params, email, email_on_fail, plaintext_email, outdi
 // Print pipeline summary on completion
 //
 def completionSummary(monochrome_logs=true) {
-    Map colors = logColours(monochrome_logs)
+    def colors = logColours(monochrome_logs) as Map
     if (workflow.success) {
         if (workflow.stats.ignoredCount == 0) {
-            log.info "-${colors.purple}[$workflow.manifest.name]${colors.green} Pipeline completed successfully${colors.reset}-"
+            log.info("-${colors.purple}[$workflow.manifest.name]${colors.green} Pipeline completed successfully${colors.reset}-")
         } else {
-            log.info "-${colors.purple}[$workflow.manifest.name]${colors.yellow} Pipeline completed successfully, but with errored process(es) ${colors.reset}-"
+            log.info("-${colors.purple}[$workflow.manifest.name]${colors.yellow} Pipeline completed successfully, but with errored process(es) ${colors.reset}-")
         }
     } else {
-        log.info "-${colors.purple}[$workflow.manifest.name]${colors.red} Pipeline completed with errors${colors.reset}-"
+        log.info("-${colors.purple}[$workflow.manifest.name]${colors.red} Pipeline completed with errors${colors.reset}-")
     }
 }
 
@@ -389,7 +398,7 @@ def completionSummary(monochrome_logs=true) {
 //
 def imNotification(summary_params, hook_url) {
     def summary = [:]
-    for (group in summary_params.keySet()) {
+    summary_params.keySet().each { group ->
         summary << summary_params[group]
     }
 
@@ -398,9 +407,15 @@ def imNotification(summary_params, hook_url) {
     misc_fields['complete']                             = workflow.complete
     misc_fields['scriptfile']                           = workflow.scriptFile
     misc_fields['scriptid']                             = workflow.scriptId
-    if (workflow.repository) misc_fields['repository']  = workflow.repository
-    if (workflow.commitId)   misc_fields['commitid']    = workflow.commitId
-    if (workflow.revision)   misc_fields['revision']    = workflow.revision
+    if (workflow.repository) {
+        misc_fields['repository']  = workflow.repository
+    }
+    if (workflow.commitId) {
+        misc_fields['commitid']    = workflow.commitId
+    }
+    if (workflow.revision) {
+        misc_fields['revision']    = workflow.revision
+    }
     misc_fields['nxf_version']                          = workflow.nextflow.version
     misc_fields['nxf_build']                            = workflow.nextflow.build
     misc_fields['nxf_timestamp']                        = workflow.nextflow.timestamp
@@ -428,13 +443,13 @@ def imNotification(summary_params, hook_url) {
     def json_message  = json_template.toString()
 
     // POST
-    def post = new URL(hook_url).openConnection();
+    def post = new URI(hook_url).toURL().openConnection()
     post.setRequestMethod("POST")
     post.setDoOutput(true)
     post.setRequestProperty("Content-Type", "application/json")
-    post.getOutputStream().write(json_message.getBytes("UTF-8"));
-    def postRC = post.getResponseCode();
+    post.getOutputStream().write(json_message.getBytes("UTF-8"))
+    def postRC = post.getResponseCode()
     if (! postRC.equals(200)) {
-        log.warn(post.getErrorStream().getText());
+        log.warn(post.getErrorStream().getText())
     }
 }

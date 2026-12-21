@@ -13,12 +13,7 @@ process STRAINPHLAN_CALCULATETHRESHOLD {
     path "strainphlan_output/${clade}/sharing_${clade}.csv"        , emit: sharing
     path "versions.yml"                                            , emit: versions
 
-    when:
-    task.ext.when == null || task.ext.when
-
     script:
-    def args = task.ext.args ?: ''
-    
     """
     #!/usr/bin/env Rscript
     dir.create("strainphlan_output", showWarnings = FALSE)
@@ -156,7 +151,6 @@ process STRAINPHLAN_CALCULATETHRESHOLD {
     """
 
     stub:
-    def args = task.ext.args ?: ''
     """
     
     """

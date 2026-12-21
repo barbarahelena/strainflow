@@ -14,12 +14,7 @@ process STRAINPHLAN_SAMPLETOMARKERS {
     tuple val(meta), path("consensus_markers/*.pkl")        , emit: markers
     path "versions.yml"                                     , emit: versions
 
-    when:
-    task.ext.when == null || task.ext.when
-
     script:
-    def args = task.ext.args ?: ''
-    def prefix = task.ext.prefix ?: "${meta.id}"
     """
     INDEX=\$(find -L $database/ -name "*.pkl")
     [ -z "\$INDEX" ] && echo "Pickle file not found in $database" 1>&2 && exit 1
@@ -38,9 +33,10 @@ process STRAINPHLAN_SAMPLETOMARKERS {
     """
 
     stub:
-    def args = task.ext.args ?: ''
     def prefix = task.ext.prefix ?: "${meta.id}"
     """
+    mkdir consensus_markers
+    touch consensus_markers/${prefix}.pkl
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":

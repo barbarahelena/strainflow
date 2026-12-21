@@ -13,11 +13,7 @@ process STRAINPHLAN_EXTRACTMARKERS {
     tuple val(clade), path("db_markers/*.fna")  , emit: dbmarkers
     path "versions.yml"                         , emit: versions
 
-    when:
-    task.ext.when == null || task.ext.when
-
     script:
-    def args = task.ext.args ?: ''
     """
     mkdir db_markers
     INDEX=\$(find -L $database/ -name "*.pkl")
@@ -35,9 +31,9 @@ process STRAINPHLAN_EXTRACTMARKERS {
     """
 
     stub:
-    def args = task.ext.args ?: ''
-    def prefix = task.ext.prefix ?: "${meta.id}"
     """
+    mkdir db_markers
+    touch db_markers/${clade}.fna
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":

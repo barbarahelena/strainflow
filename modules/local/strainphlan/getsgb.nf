@@ -13,8 +13,6 @@ process STRAINPHLAN_GETSGB {
     path "versions.yml"                    , emit: versions
 
     script:
-    def args = task.ext.args ?: ''
-
     """
     INDEX=\$(find -L $database/ -name "*.pkl")
     [ -z "\$INDEX" ] && echo "Pickle file not found in $database" 1>&2 && exit 1
@@ -38,8 +36,9 @@ process STRAINPHLAN_GETSGB {
     """
 
     stub:
-    def args = task.ext.args ?: ''
     """
+    mkdir clades
+    touch clades/clades.tsv
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":

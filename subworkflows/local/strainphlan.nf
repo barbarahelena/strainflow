@@ -23,37 +23,36 @@ workflow STRAINPHLAN {
     mutation_rates
 
     main:
-    ch_versions = Channel.empty()
+    ch_versions = channel.empty()
 
     STRAINPHLAN_MAKEDB( )
 
-    STRAINPHLAN_SAMPLETOMARKERS( 
+    STRAINPHLAN_SAMPLETOMARKERS(
         sambz,
         STRAINPHLAN_MAKEDB.out.db
     )
-    
-    ch_markers = STRAINPHLAN_SAMPLETOMARKERS.out.markers.collect {it[1]}
+
+    ch_markers = STRAINPHLAN_SAMPLETOMARKERS.out.markers.collect { _meta, markers -> markers }
     // ch_markers.view()
     ch_versions = ch_versions.mix(STRAINPHLAN_SAMPLETOMARKERS.out.versions)
 
-    STRAINPHLAN_GETSGB ( 
+    STRAINPHLAN_GETSGB (
         ch_markers,
         STRAINPHLAN_MAKEDB.out.db
     )
 
     if(STRAINPHLAN_GETSGB.out.clades){
-        STRAINPHLAN_GETSGB.out.clades
-            | splitCsv( header: true, sep: '\t' )
-            | map { row -> [row.Clade] }
-            | flatten()
-            | set { ch_clades }
-    
+        ch_clades = STRAINPHLAN_GETSGB.out.clades
+            .splitCsv( header: true, sep: '\t' )
+            .map { row -> [row.Clade] }
+            .flatten()
+
         STRAINPHLAN_EXTRACTMARKERS (
             ch_clades,
             STRAINPHLAN_MAKEDB.out.db
         )
 
-        STRAINPHLAN_STRAINPHLAN( 
+        STRAINPHLAN_STRAINPHLAN(
             ch_markers,
             STRAINPHLAN_EXTRACTMARKERS.out.dbmarkers,
             STRAINPHLAN_MAKEDB.out.db,
@@ -64,11 +63,11 @@ workflow STRAINPHLAN {
             mutation_rates
         )
 
-        STRAINPHLAN_TREEPAIRWISEDIST( 
+        STRAINPHLAN_TREEPAIRWISEDIST(
             STRAINPHLAN_STRAINPHLAN.out.tree
         )
         ch_versions = ch_versions.mix(STRAINPHLAN_TREEPAIRWISEDIST.out.versions)
-        
+
         clade_info = STRAINPHLAN_STRAINPHLAN.out.info
             .join(STRAINPHLAN_STRAINPHLAN.out.aln)
             .join(STRAINPHLAN_TREEPAIRWISEDIST.out.dist)
@@ -79,9 +78,9 @@ workflow STRAINPHLAN {
             metaphlan_table,
         )
         ch_versions = ch_versions.mix(STRAINPHLAN_CALCULATETHRESHOLD.out.versions)
-        
-        ch_sharing = STRAINPHLAN_CALCULATETHRESHOLD.out.sharing.collect { it }
-        ch_thresholds = STRAINPHLAN_CALCULATETHRESHOLD.out.sharing.collect { it[1] }
+
+        ch_sharing = STRAINPHLAN_CALCULATETHRESHOLD.out.sharing.collect()
+        ch_thresholds = STRAINPHLAN_CALCULATETHRESHOLD.out.sharing.collect { sharing -> sharing[1] }
         ch_sharing.view()
 
         STRAINPHLAN_MERGETABLES(

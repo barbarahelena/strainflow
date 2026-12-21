@@ -11,12 +11,7 @@ process STRAINPHLAN_MERGETABLES {
     path "ngd_merged.csv"            , emit: ngd
     path "versions.yml"              , emit: versions
 
-    when:
-    task.ext.when == null || task.ext.when
-
     script:
-    def args = task.ext.args ?: ''
-    
     """
     #!/usr/bin/env Rscript
     suppressPackageStartupMessages(library(tidyverse))
@@ -60,8 +55,6 @@ process STRAINPHLAN_MERGETABLES {
     """
 
     stub:
-    def args = task.ext.args ?: ''
-    
     """
     #!/usr/bin/env Rscript
     suppressPackageStartupMessages(library(tidyverse))

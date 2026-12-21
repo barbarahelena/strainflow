@@ -13,7 +13,6 @@ process STRAINPHLAN_STRAINPHLAN {
     val     sample_markers_filter
     val     phylophlan_mode
     val     mutation_rates
-    
 
     output:
     tuple val(clade), path("strainphlan_output/$clade/RAxML_bestTree.*.StrainPhlAn4.tre")   , emit: tree
@@ -21,9 +20,6 @@ process STRAINPHLAN_STRAINPHLAN {
 	tuple val(clade), path ("strainphlan_output/$clade/*.StrainPhlAn4_concatenated.aln")    , emit: aln
     path "strainphlan_output/$clade/*_mutation_rates/*"                                     , emit: mutrate
     path "versions.yml"                                                                     , emit: versions
-
-    when:
-    task.ext.when == null || task.ext.when
 
     script:
     def args = task.ext.args ?: ''
@@ -58,10 +54,12 @@ process STRAINPHLAN_STRAINPHLAN {
     """
 
     stub:
-    def args = task.ext.args ?: ''
-    
     """
-    touch ${prefix}.bam
+    mkdir -p "strainphlan_output/${clade}/${clade}_mutation_rates"
+    touch "strainphlan_output/${clade}/RAxML_bestTree.${clade}.StrainPhlAn4.tre"
+    touch "strainphlan_output/${clade}/${clade}.info"
+    touch "strainphlan_output/${clade}/${clade}.StrainPhlAn4_concatenated.aln"
+    touch "strainphlan_output/${clade}/${clade}_mutation_rates/${clade}.tsv"
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":

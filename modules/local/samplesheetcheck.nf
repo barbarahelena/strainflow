@@ -10,9 +10,6 @@ process SAMPLESHEETCHECK {
     path 'samplesheet.valid.csv'       , emit: csv
     path "versions.yml", emit: versions
 
-    when:
-    task.ext.when == null || task.ext.when
-
     script:
     """
     check_samplesheet.py \\
