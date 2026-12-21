@@ -276,7 +276,14 @@
             "type": "string",
             "default": "mpa_vJan25_CHOCOPhlAnSGB_202503",
             "description": "MetaPhlAn database index to install and use for StrainPhlAn.",
-            "help_text": "Must be the database the input .sam.bz2 files were made with. The default is the database of MetaPhlAn 4.2."
+            "help_text": "Must be the database the input .sam.bz2 files were made with. The default is the database of MetaPhlAn 4.2. Ignored when `--metaphlan_db` is set."
+        },
+        "metaphlan_db": {
+            "type": "string",
+            "format": "directory-path",
+            "exists": true,
+            "description": "Path to an existing MetaPhlAn database directory. Skips the download.",
+            "help_text": "The directory must hold exactly one MetaPhlAn database version, i.e. one `.pkl` file (searched recursively), together with its bowtie2 index files. It must be the database the input .sam.bz2 files were made with. When set, `--metaphlan_index` is ignored."
         },
         "sample_with_n_markers": {
             "type": "integer",

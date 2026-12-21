@@ -39,6 +39,7 @@ workflow PIPELINE_INITIALISATION {
     outdir            //  string: The output directory where the results will be saved
     input             //  string: Path to input samplesheet
     profiles          // string: Path to merged metaphlan table
+    metaphlan_db      // string: Path to an existing MetaPhlAn database directory, or null to download one
 
     main:
 
@@ -77,6 +78,13 @@ workflow PIPELINE_INITIALISATION {
     UTILS_NFCORE_PIPELINE (
         nextflow_cli_args
     )
+
+    //
+    // Check a user-provided MetaPhlAn database before any task starts
+    //
+    if (metaphlan_db) {
+        validateMetaphlanDb(metaphlan_db)
+    }
 
     //
     // Create channel from input file provided through params.input.
@@ -135,6 +143,26 @@ workflow PIPELINE_COMPLETION {
     FUNCTIONS
 ========================================================================================
 */
+//
+// Check that a user-provided MetaPhlAn database directory holds exactly one database version.
+// The StrainPhlAn modules locate the database with `find -name "*.pkl"`, so a second .pkl breaks them.
+//
+def validateMetaphlanDb(metaphlan_db) {
+    def db_dir = file(metaphlan_db, checkIfExists: true)
+    if (!db_dir.isDirectory()) {
+        error("--metaphlan_db must be a directory: ${metaphlan_db}")
+    }
+    def pkl_files = files("${db_dir}/**.pkl")
+    if (pkl_files.size() == 0) {
+        error("No MetaPhlAn database (.pkl file) found in --metaphlan_db ${metaphlan_db}")
+    }
+    if (pkl_files.size() > 1) {
+        def found = pkl_files.collect { pkl -> "  ${pkl}" }.join('\n')
+        error("--metaphlan_db ${metaphlan_db} holds more than one MetaPhlAn database. Point it to a directory with a single version. Found:\n${found}")
+    }
+    log.info("Using MetaPhlAn database ${pkl_files[0].baseName} from ${db_dir} (--metaphlan_index is ignored)")
+}
+
 //
 // Generate methods description for MultiQC
 //

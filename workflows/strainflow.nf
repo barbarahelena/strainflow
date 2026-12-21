@@ -33,6 +33,7 @@ workflow STRAINFLOW {
     //
     STRAINPHLAN (
         params.metaphlan_index,
+        params.metaphlan_db,
         ch_samplesheet,
         ch_metadata,
         ch_profiles,

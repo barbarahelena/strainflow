@@ -48,6 +48,8 @@ nextflow run strainflow/main.nf \
    --outdir <OUTDIR>
 ```
 
+By default the pipeline downloads the MetaPhlAn database named by `--metaphlan_index` (once; it is cached in `db/<index>/` in the launch directory). To use a database you already have, for example on a cluster without internet access or one made with another MetaPhlAn version, pass its directory with `--metaphlan_db /path/to/metaphlan_db`. The directory must hold a single database version (one `.pkl` file), and it must be the database your `.sam.bz2` files were made with.
+
 > [!WARNING]
 > Please provide pipeline parameters via the CLI or Nextflow `-params-file` option. Custom config files including those provided by the `-c` Nextflow option can be used to provide any configuration _**except for parameters**_;
 > see [docs](https://nf-co.re/usage/configuration#custom-configuration-files).
