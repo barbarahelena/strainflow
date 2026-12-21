@@ -45,9 +45,15 @@ workflow STRAINFLOW {
     )
 
     //
-    // Collate and save software versions: every process publishes [ process, tool, version ] to the 'versions' topic
+    // Collate and save software versions: processes publish [ process, tool, version ] to the 'versions' topic,
+    // or a versions.yml when they run an R template (eval outputs only work with Bash scripts)
     //
     ch_collated_versions = channel.topic('versions')
+        .flatMap { entry ->
+            entry instanceof Path
+                ? new org.yaml.snakeyaml.Yaml().load(entry.text).collectMany { process, tools -> tools.collect { tool, version -> [ process, tool, version ] } }
+                : [ entry ]
+        }
         .map { process, tool, version -> [ process.toString().tokenize(':')[-1], tool.toString(), version.toString() ] }
         .unique()
         .map { process, tool, version -> [ process, "    ${tool}: ${version}" ] }
