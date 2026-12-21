@@ -9,6 +9,8 @@ Initial release of nf-core/strainflow, created with the [nf-core](https://nf-co.
 
 ### `Added`
 
+- `--metaphlan_db` to use an existing MetaPhlAn database directory instead of downloading one
+
 ### `Fixed`
 
 ### `Dependencies`
