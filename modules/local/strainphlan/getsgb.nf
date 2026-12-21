@@ -10,7 +10,7 @@ process STRAINPHLAN_GETSGB {
 
     output:
     path("clades/*.tsv")                   , emit: clades
-    path "versions.yml"                    , emit: versions
+    tuple val("${task.process}"), val('strainphlan'), eval('strainphlan --version 2>&1 | grep -o "version [^ ]*" | head -n1 | cut -d " " -f2'), topic: versions
 
     script:
     """
@@ -28,21 +28,11 @@ process STRAINPHLAN_GETSGB {
         --sample_with_n_markers_after_filt 10 \\
 		--print_clades_only \\
         -o clades
-
-    cat <<-END_VERSIONS > versions.yml
-    "${task.process}":
-        strainphlan: \$(strainphlan --version |& sed '1!d ; s/StrainPhlAn //')
-    END_VERSIONS
     """
 
     stub:
     """
     mkdir clades
-    touch clades/clades.tsv
-
-    cat <<-END_VERSIONS > versions.yml
-    "${task.process}":
-        strainphlan: \$(strainphlan --version |& sed '1!d ; s/StrainPhlAn //')
-    END_VERSIONS
+    printf "Clade\\nt__SGB1\\n" > clades/clades.tsv
     """
 }

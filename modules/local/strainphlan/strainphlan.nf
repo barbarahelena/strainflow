@@ -19,7 +19,7 @@ process STRAINPHLAN_STRAINPHLAN {
 	tuple val(clade), path ("strainphlan_output/$clade/*.info")                             , emit: info
 	tuple val(clade), path ("strainphlan_output/$clade/*.StrainPhlAn4_concatenated.aln")    , emit: aln
     path "strainphlan_output/$clade/*_mutation_rates/*"                                     , emit: mutrate
-    path "versions.yml"                                                                     , emit: versions
+    tuple val("${task.process}"), val('strainphlan'), eval('strainphlan --version 2>&1 | grep -o "version [^ ]*" | head -n1 | cut -d " " -f2'), topic: versions
 
     script:
     def args = task.ext.args ?: ''
@@ -46,11 +46,6 @@ process STRAINPHLAN_STRAINPHLAN {
         --sample_with_n_markers ${sample_with_n_markers} \\
         --marker_in_n_samples ${marker_in_n_samples} \\
         --phylophlan_mode ${phylophlan_mode}
-
-    cat <<-END_VERSIONS > versions.yml
-    "${task.process}":
-        strainphlan: \$(strainphlan --version |& sed '1!d ; s/StrainPhlAn //')
-    END_VERSIONS
     """
 
     stub:
@@ -60,10 +55,5 @@ process STRAINPHLAN_STRAINPHLAN {
     touch "strainphlan_output/${clade}/${clade}.info"
     touch "strainphlan_output/${clade}/${clade}.StrainPhlAn4_concatenated.aln"
     touch "strainphlan_output/${clade}/${clade}_mutation_rates/${clade}.tsv"
-
-    cat <<-END_VERSIONS > versions.yml
-    "${task.process}":
-        strainphlan: \$(strainphlan --version |& sed '1!d ; s/StrainPhlAn //')
-    END_VERSIONS
     """
 }

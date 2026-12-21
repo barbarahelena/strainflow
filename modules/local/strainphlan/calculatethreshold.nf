@@ -11,7 +11,12 @@ process STRAINPHLAN_CALCULATETHRESHOLD {
     path "strainphlan_output/nGD_plots/${clade}_distance.pdf"      , emit: plot, optional: true
     path "strainphlan_output/${clade}/thresholds_${clade}.csv"     , emit: thresholds
     path "strainphlan_output/${clade}/sharing_${clade}.csv"        , emit: sharing
-    path "versions.yml"                                            , emit: versions
+    tuple val("${task.process}"), val('R'), eval('R --version | head -n1 | cut -d " " -f3'), topic: versions
+    tuple val("${task.process}"), val('tidyverse'), eval("Rscript -e \"cat(as.character(packageVersion('tidyverse')))\""), topic: versions
+    tuple val("${task.process}"), val('stringr'), eval("Rscript -e \"cat(as.character(packageVersion('stringr')))\""), topic: versions
+    tuple val("${task.process}"), val('ggplot2'), eval("Rscript -e \"cat(as.character(packageVersion('ggplot2')))\""), topic: versions
+    tuple val("${task.process}"), val('cutpointr'), eval("Rscript -e \"cat(as.character(packageVersion('cutpointr')))\""), topic: versions
+    tuple val("${task.process}"), val('Biostrings'), eval("Rscript -e \"cat(as.character(packageVersion('Biostrings')))\""), topic: versions
 
     script:
     """
@@ -138,20 +143,12 @@ process STRAINPHLAN_CALCULATETHRESHOLD {
     print('write output csvs..')
     write.csv2(table_output, 'strainphlan_output/${clade}/thresholds_${clade}.csv', row.names = FALSE)
     write.csv2(nGD_sharing, 'strainphlan_output/${clade}/sharing_${clade}.csv', row.names = FALSE)
-
-    # Record versions
-    writeLines(paste0("\\"${task.process}\\":\n", 
-            paste0("    R: ", paste0(R.Version()[c("major","minor")], collapse = "."), "\n"),
-            paste0("    tidyverse: ", packageVersion("tidyverse"), "\n"),
-            paste0("    stringr: ", packageVersion("stringr"), "\n"),
-            paste0("    ggplot2: ", packageVersion("ggplot2"), "\n"),
-            paste0("    cutpointr: ", packageVersion("cutpointr"), "\n"),
-            paste0("    Biostrings: ", packageVersion("Biostrings"))), 
-        "versions.yml")
     """
 
     stub:
     """
-    
+    mkdir -p strainphlan_output/nGD_plots strainphlan_output/${clade}
+    touch strainphlan_output/${clade}/thresholds_${clade}.csv
+    touch strainphlan_output/${clade}/sharing_${clade}.csv
     """
 }

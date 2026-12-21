@@ -8,7 +8,7 @@ include { STRAINPHLAN            } from '../subworkflows/local/strainphlan'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
-include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
+include { workflowVersionToYAML  } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_strainflow_pipeline'
 
 /*
@@ -26,10 +26,7 @@ workflow STRAINFLOW {
 
     main:
 
-    ch_versions = channel.empty()
     ch_multiqc_files = channel.empty()
-    // ch_multiqc_files = ch_multiqc_files.mix(FASTQC.out.zip.collect{it[1]})
-    // ch_versions = ch_versions.mix(FASTQC.out.versions.first())
 
     //
     // SUBWORKFLOW: StrainPhlan
@@ -44,12 +41,17 @@ workflow STRAINFLOW {
         params.phylophlan_mode,
         params.mutation_rates
     )
-    ch_versions = ch_versions.mix(STRAINPHLAN.out.versions)
 
     //
-    // Collate and save software versions
+    // Collate and save software versions: every process publishes [ process, tool, version ] to the 'versions' topic
     //
-    ch_collated_versions = softwareVersionsToYAML(ch_versions)
+    ch_collated_versions = channel.topic('versions')
+        .map { process, tool, version -> [ process.toString().tokenize(':')[-1], tool.toString(), version.toString() ] }
+        .unique()
+        .map { process, tool, version -> [ process, "    ${tool}: ${version}" ] }
+        .groupTuple()
+        .map { process, tool_versions -> "${process}:\n" + tool_versions.sort().join('\n') }
+        .mix(channel.of(workflowVersionToYAML()))
         .collectFile(storeDir: "${params.outdir}/pipeline_info", name: 'nf_core_pipeline_software_mqc_versions.yml', sort: true, newLine: true)
 
     // //
@@ -75,7 +77,6 @@ workflow STRAINFLOW {
 
     emit:
     multiqc_report = MULTIQC.out.report.toList() // channel: /path/to/multiqc_report.html
-    versions       = ch_versions                 // channel: [ path(versions.yml) ]
 }
 
 /*

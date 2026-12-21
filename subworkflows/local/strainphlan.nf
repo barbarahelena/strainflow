@@ -23,8 +23,6 @@ workflow STRAINPHLAN {
     mutation_rates
 
     main:
-    ch_versions = channel.empty()
-
     STRAINPHLAN_MAKEDB( )
 
     STRAINPHLAN_SAMPLETOMARKERS(
@@ -34,7 +32,6 @@ workflow STRAINPHLAN {
 
     ch_markers = STRAINPHLAN_SAMPLETOMARKERS.out.markers.collect { _meta, markers -> markers }
     // ch_markers.view()
-    ch_versions = ch_versions.mix(STRAINPHLAN_SAMPLETOMARKERS.out.versions)
 
     STRAINPHLAN_GETSGB (
         ch_markers,
@@ -66,7 +63,6 @@ workflow STRAINPHLAN {
         STRAINPHLAN_TREEPAIRWISEDIST(
             STRAINPHLAN_STRAINPHLAN.out.tree
         )
-        ch_versions = ch_versions.mix(STRAINPHLAN_TREEPAIRWISEDIST.out.versions)
 
         clade_info = STRAINPHLAN_STRAINPHLAN.out.info
             .join(STRAINPHLAN_STRAINPHLAN.out.aln)
@@ -77,7 +73,6 @@ workflow STRAINPHLAN {
             samplesheet,
             metaphlan_table,
         )
-        ch_versions = ch_versions.mix(STRAINPHLAN_CALCULATETHRESHOLD.out.versions)
 
         ch_sharing = STRAINPHLAN_CALCULATETHRESHOLD.out.sharing.collect()
         ch_thresholds = STRAINPHLAN_CALCULATETHRESHOLD.out.thresholds.collect()
@@ -86,10 +81,6 @@ workflow STRAINPHLAN {
             ch_sharing,
             ch_thresholds
         )
-        ch_versions = ch_versions.mix(STRAINPHLAN_MERGETABLES.out.versions)
     }
-
-    emit:
-    versions = ch_versions                     // channel: [ versions.yml ]
 }
 

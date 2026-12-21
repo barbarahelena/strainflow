@@ -42,8 +42,6 @@ workflow PIPELINE_INITIALISATION {
 
     main:
 
-    ch_versions = channel.empty()
-
     //
     // Print version and exit if required and dump pipeline parameters to JSON file
     //
@@ -93,7 +91,6 @@ workflow PIPELINE_INITIALISATION {
     samplesheet = ch_samplesheet                                // channel: [ val(meta), [ path(sambz) ] ]
     metadata    = channel.value(file(input, checkIfExists: true)) // channel: path(samplesheet)
     profiles    = profiles
-    versions    = ch_versions
 }
 
 /*

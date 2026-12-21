@@ -12,7 +12,7 @@ process STRAINPHLAN_SAMPLETOMARKERS {
     output:
     // Change this back to json.bz2 for metaphlan 4.1.1
     tuple val(meta), path("consensus_markers/*.pkl")        , emit: markers
-    path "versions.yml"                                     , emit: versions
+    tuple val("${task.process}"), val('metaphlan'), eval('metaphlan --version 2>&1 | grep -o "version [^ ]*" | head -n1 | cut -d " " -f2'), topic: versions
 
     script:
     """
@@ -25,11 +25,6 @@ process STRAINPHLAN_SAMPLETOMARKERS {
         -o consensus_markers \\
         -d \$INDEX \\
         -n $task.cpus
-
-    cat <<-END_VERSIONS > versions.yml
-    "${task.process}":
-        metaphlan: \$(metaphlan --version 2>&1 | awk '{print \$3}')
-    END_VERSIONS
     """
 
     stub:
@@ -37,10 +32,5 @@ process STRAINPHLAN_SAMPLETOMARKERS {
     """
     mkdir consensus_markers
     touch consensus_markers/${prefix}.pkl
-
-    cat <<-END_VERSIONS > versions.yml
-    "${task.process}":
-        strainphlan: \$(strainphlan --version |& sed '1!d ; s/StrainPhlAn //')
-    END_VERSIONS
     """
 }

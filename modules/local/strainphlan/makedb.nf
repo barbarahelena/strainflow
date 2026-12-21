@@ -16,4 +16,10 @@ process STRAINPHLAN_MAKEDB {
         --bowtie2db metaphlan_db \\
         $args
     """
+
+    stub:
+    """
+    mkdir metaphlan_db
+    touch metaphlan_db/mpa_stub.pkl
+    """
 }

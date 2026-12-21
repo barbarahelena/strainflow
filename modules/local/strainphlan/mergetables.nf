@@ -9,7 +9,8 @@ process STRAINPHLAN_MERGETABLES {
     path "strainsharing_merged.csv"  , emit: straintable
     path "thresholds_merged.csv"     , emit: thresholds
     path "ngd_merged.csv"            , emit: ngd
-    path "versions.yml"              , emit: versions
+    tuple val("${task.process}"), val('R'), eval('R --version | head -n1 | cut -d " " -f3'), topic: versions
+    tuple val("${task.process}"), val('tidyverse'), eval("Rscript -e \"cat(as.character(packageVersion('tidyverse')))\""), topic: versions
 
     script:
     """
@@ -56,12 +57,6 @@ process STRAINPHLAN_MERGETABLES {
     thresholds <- map_dfr(list.files("thresholds", full.names = TRUE), read_csv2_chr) %>%
         convert_types(keep = "SGB")
     write.csv2(thresholds, "thresholds_merged.csv", row.names = FALSE)
-
-    writeLines(c(
-        "\\"${task.process}\\":",
-        paste0("    R: ", paste(R.Version()[c("major", "minor")], collapse = ".")),
-        paste0("    tidyverse: ", packageVersion("tidyverse"))
-    ), "versions.yml")
     """
 
     stub:
@@ -69,10 +64,5 @@ process STRAINPHLAN_MERGETABLES {
     touch strainsharing_merged.csv
     touch thresholds_merged.csv
     touch ngd_merged.csv
-
-    cat <<-END_VERSIONS > versions.yml
-    "${task.process}":
-        R: stub
-    END_VERSIONS
     """
 }
