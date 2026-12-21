@@ -80,8 +80,7 @@ workflow STRAINPHLAN {
         ch_versions = ch_versions.mix(STRAINPHLAN_CALCULATETHRESHOLD.out.versions)
 
         ch_sharing = STRAINPHLAN_CALCULATETHRESHOLD.out.sharing.collect()
-        ch_thresholds = STRAINPHLAN_CALCULATETHRESHOLD.out.sharing.collect { sharing -> sharing[1] }
-        ch_sharing.view()
+        ch_thresholds = STRAINPHLAN_CALCULATETHRESHOLD.out.thresholds.collect()
 
         STRAINPHLAN_MERGETABLES(
             ch_sharing,
