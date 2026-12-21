@@ -10,7 +10,10 @@ suppressPackageStartupMessages(library(stringr))
 suppressPackageStartupMessages(library(cutpointr))
 
 print('open dataframes..')
-md <- read.csv('$metadata', header = TRUE, stringsAsFactors = FALSE)
+# The samplesheet can be tab or comma separated. Keep IDs as text, so "001" stays as it is.
+md_sep <- ifelse(grepl("\\t", readLines('$metadata', n = 1)), "\\t", ",")
+md <- read.csv('$metadata', header = TRUE, sep = md_sep, colClasses = "character")
+if (!"timepoint" %in% colnames(md)) md\$timepoint <- NA # optional column
 info_sgb <- readLines('$info')
 sgb_id <- str_remove('$clade', "t__")
 sgb_tax <- read.csv('$straintable', header = TRUE, sep = '\\t', skip = 1)
@@ -19,7 +22,7 @@ sgb_tax <- sgb_tax %>% select(clade_name) %>% filter(str_detect(clade_name, "t__
   separate(col = clade_name, into = c('taxonomy', 'sgb'), sep = 't__') %>%
   filter(sgb %in% sgb_id)
 sgb_tax\$taxonomy <- str_extract(sgb_tax\$taxonomy, "(?<=s__)[^|]+")
-nGD <- read.csv('$dist', header = FALSE, stringsAsFactors = FALSE, sep = "\\t")
+nGD <- read.csv('$dist', header = FALSE, sep = "\\t", colClasses = c("character", "character", "numeric"))
 colnames(nGD) <- c("sampleid_1", "sampleid_2", "distance")
 nGD_sharing <- nGD
 colnames(nGD_sharing)[3] <- "dist_$clade"
