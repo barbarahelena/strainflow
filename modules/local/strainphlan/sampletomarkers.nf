@@ -10,16 +10,10 @@ process STRAINPHLAN_SAMPLETOMARKERS {
     path(database)
 
     output:
-    // Change this back to json.bz2 for metaphlan 4.1.1
-    tuple val(meta), path("consensus_markers/*.pkl")        , emit: markers
-    path "versions.yml"                                     , emit: versions
-
-    when:
-    task.ext.when == null || task.ext.when
+    tuple val(meta), path("consensus_markers/*.json.bz2")        , emit: markers
+    tuple val("${task.process}"), val('metaphlan'), eval('metaphlan --version 2>&1 | grep -o "version [^ ]*" | head -n1 | cut -d " " -f2'), topic: versions
 
     script:
-    def args = task.ext.args ?: ''
-    def prefix = task.ext.prefix ?: "${meta.id}"
     """
     INDEX=\$(find -L $database/ -name "*.pkl")
     [ -z "\$INDEX" ] && echo "Pickle file not found in $database" 1>&2 && exit 1
@@ -30,21 +24,12 @@ process STRAINPHLAN_SAMPLETOMARKERS {
         -o consensus_markers \\
         -d \$INDEX \\
         -n $task.cpus
-
-    cat <<-END_VERSIONS > versions.yml
-    "${task.process}":
-        metaphlan: \$(metaphlan --version 2>&1 | awk '{print \$3}')
-    END_VERSIONS
     """
 
     stub:
-    def args = task.ext.args ?: ''
     def prefix = task.ext.prefix ?: "${meta.id}"
     """
-
-    cat <<-END_VERSIONS > versions.yml
-    "${task.process}":
-        strainphlan: \$(strainphlan --version |& sed '1!d ; s/StrainPhlAn //')
-    END_VERSIONS
+    mkdir consensus_markers
+    touch consensus_markers/${prefix}.json.bz2
     """
 }

@@ -9,8 +9,6 @@
 ----------------------------------------------------------------------------------------
 */
 
-nextflow.enable.dsl = 2
-
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     IMPORT FUNCTIONS / MODULES / SUBWORKFLOWS / WORKFLOWS
@@ -20,18 +18,6 @@ nextflow.enable.dsl = 2
 include { STRAINFLOW                } from './workflows/strainflow'
 include { PIPELINE_INITIALISATION   } from './subworkflows/local/utils_nfcore_strainflow_pipeline'
 include { PIPELINE_COMPLETION       } from './subworkflows/local/utils_nfcore_strainflow_pipeline'
-include { getGenomeAttribute        } from './subworkflows/local/utils_nfcore_strainflow_pipeline'
-
-/*
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    GENOME PARAMETER VALUES
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-*/
-
-// TODO nf-core: Remove this line if you don't need a FASTA file
-//   This is an example of how to use getGenomeAttribute() to fetch parameters
-//   from igenomes.config using `--genome`
-params.fasta = getGenomeAttribute('fasta')
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -45,8 +31,9 @@ params.fasta = getGenomeAttribute('fasta')
 workflow NFCORE_STRAINFLOW {
 
     take:
-    samplesheet // channel: samplesheet read in from --input
-    profiles
+    samplesheet // channel: [ val(meta), [ path(sambz) ] ] read in from --input
+    metadata    // channel: path(samplesheet), used as sample metadata
+    profiles    // channel: path(merged MetaPhlAn table) from --profiles
 
     main:
 
@@ -55,6 +42,7 @@ workflow NFCORE_STRAINFLOW {
     //
     STRAINFLOW (
         samplesheet,
+        metadata,
         profiles
     )
 
@@ -78,6 +66,8 @@ workflow {
     PIPELINE_INITIALISATION (
         params.version,
         params.help,
+        params.help_full,
+        params.show_hidden,
         params.validate_params,
         params.monochrome_logs,
         args,
@@ -91,6 +81,7 @@ workflow {
     //
     NFCORE_STRAINFLOW (
         PIPELINE_INITIALISATION.out.samplesheet,
+        PIPELINE_INITIALISATION.out.metadata,
         PIPELINE_INITIALISATION.out.profiles
     )
 

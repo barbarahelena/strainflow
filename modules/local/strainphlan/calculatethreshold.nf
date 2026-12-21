@@ -11,14 +11,14 @@ process STRAINPHLAN_CALCULATETHRESHOLD {
     path "strainphlan_output/nGD_plots/${clade}_distance.pdf"      , emit: plot, optional: true
     path "strainphlan_output/${clade}/thresholds_${clade}.csv"     , emit: thresholds
     path "strainphlan_output/${clade}/sharing_${clade}.csv"        , emit: sharing
-    path "versions.yml"                                            , emit: versions
-
-    when:
-    task.ext.when == null || task.ext.when
+    tuple val("${task.process}"), val('R'), eval('R --version | head -n1 | cut -d " " -f3'), topic: versions
+    tuple val("${task.process}"), val('tidyverse'), eval("Rscript -e \"cat(as.character(packageVersion('tidyverse')))\""), topic: versions
+    tuple val("${task.process}"), val('stringr'), eval("Rscript -e \"cat(as.character(packageVersion('stringr')))\""), topic: versions
+    tuple val("${task.process}"), val('ggplot2'), eval("Rscript -e \"cat(as.character(packageVersion('ggplot2')))\""), topic: versions
+    tuple val("${task.process}"), val('cutpointr'), eval("Rscript -e \"cat(as.character(packageVersion('cutpointr')))\""), topic: versions
+    tuple val("${task.process}"), val('Biostrings'), eval("Rscript -e \"cat(as.character(packageVersion('Biostrings')))\""), topic: versions
 
     script:
-    def args = task.ext.args ?: ''
-    
     """
     #!/usr/bin/env Rscript
     dir.create("strainphlan_output", showWarnings = FALSE)
@@ -129,8 +129,8 @@ process STRAINPHLAN_CALCULATETHRESHOLD {
     table_output <- data.frame(
       SGB = sgb_tax\$sgb,
       taxonomy = sgb_tax\$taxonomy,
-      n_markers = str_extract(info_sgb[13], "[0-9]+"),
-      n_samples = str_extract(info_sgb[14], "[0-9]+"),
+      n_markers = str_extract(str_subset(info_sgb, "^Number of markers selected after filtering"), "[0-9]+"),
+      n_samples = str_extract(str_subset(info_sgb, "^Number of (main )?samples after filtering"), "[0-9]+"),
       aln_length = nchar(as.character(aln)[[1]]),
       avg_gap_prop = length(str_extract_all(as.character(aln[[1]]), "-")[[1]]) / nchar(as.character(aln)[[1]]),
       threshold_value = threshold, method = method,
@@ -143,21 +143,12 @@ process STRAINPHLAN_CALCULATETHRESHOLD {
     print('write output csvs..')
     write.csv2(table_output, 'strainphlan_output/${clade}/thresholds_${clade}.csv', row.names = FALSE)
     write.csv2(nGD_sharing, 'strainphlan_output/${clade}/sharing_${clade}.csv', row.names = FALSE)
-
-    # Record versions
-    writeLines(paste0("\\"${task.process}\\":\n", 
-            paste0("    R: ", paste0(R.Version()[c("major","minor")], collapse = "."), "\n"),
-            paste0("    tidyverse: ", packageVersion("tidyverse"), "\n"),
-            paste0("    stringr: ", packageVersion("stringr"), "\n"),
-            paste0("    ggplot2: ", packageVersion("ggplot2"), "\n"),
-            paste0("    cutpointr: ", packageVersion("cutpointr"), "\n"),
-            paste0("    Biostrings: ", packageVersion("Biostrings"))), 
-        "versions.yml")
     """
 
     stub:
-    def args = task.ext.args ?: ''
     """
-    
+    mkdir -p strainphlan_output/nGD_plots strainphlan_output/${clade}
+    touch strainphlan_output/${clade}/thresholds_${clade}.csv
+    touch strainphlan_output/${clade}/sharing_${clade}.csv
     """
 }

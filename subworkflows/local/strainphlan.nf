@@ -13,6 +13,7 @@ include { STRAINPHLAN_MERGETABLES                       } from '../../modules/lo
 
 workflow STRAINPHLAN {
     take:
+    metaphlan_index
     sambz
     samplesheet
     metaphlan_table
@@ -23,37 +24,33 @@ workflow STRAINPHLAN {
     mutation_rates
 
     main:
-    ch_versions = Channel.empty()
+    STRAINPHLAN_MAKEDB( metaphlan_index )
 
-    STRAINPHLAN_MAKEDB( )
-
-    STRAINPHLAN_SAMPLETOMARKERS( 
+    STRAINPHLAN_SAMPLETOMARKERS(
         sambz,
         STRAINPHLAN_MAKEDB.out.db
     )
-    
-    ch_markers = STRAINPHLAN_SAMPLETOMARKERS.out.markers.collect {it[1]}
-    // ch_markers.view()
-    ch_versions = ch_versions.mix(STRAINPHLAN_SAMPLETOMARKERS.out.versions)
 
-    STRAINPHLAN_GETSGB ( 
+    ch_markers = STRAINPHLAN_SAMPLETOMARKERS.out.markers.collect { _meta, markers -> markers }
+    // ch_markers.view()
+
+    STRAINPHLAN_GETSGB (
         ch_markers,
         STRAINPHLAN_MAKEDB.out.db
     )
 
     if(STRAINPHLAN_GETSGB.out.clades){
-        STRAINPHLAN_GETSGB.out.clades
-            | splitCsv( header: true, sep: '\t' )
-            | map { row -> [row.Clade] }
-            | flatten()
-            | set { ch_clades }
-    
+        ch_clades = STRAINPHLAN_GETSGB.out.clades
+            .splitCsv( header: true, sep: '\t' )
+            .map { row -> [row.Clade] }
+            .flatten()
+
         STRAINPHLAN_EXTRACTMARKERS (
             ch_clades,
             STRAINPHLAN_MAKEDB.out.db
         )
 
-        STRAINPHLAN_STRAINPHLAN( 
+        STRAINPHLAN_STRAINPHLAN(
             ch_markers,
             STRAINPHLAN_EXTRACTMARKERS.out.dbmarkers,
             STRAINPHLAN_MAKEDB.out.db,
@@ -64,11 +61,10 @@ workflow STRAINPHLAN {
             mutation_rates
         )
 
-        STRAINPHLAN_TREEPAIRWISEDIST( 
+        STRAINPHLAN_TREEPAIRWISEDIST(
             STRAINPHLAN_STRAINPHLAN.out.tree
         )
-        ch_versions = ch_versions.mix(STRAINPHLAN_TREEPAIRWISEDIST.out.versions)
-        
+
         clade_info = STRAINPHLAN_STRAINPHLAN.out.info
             .join(STRAINPHLAN_STRAINPHLAN.out.aln)
             .join(STRAINPHLAN_TREEPAIRWISEDIST.out.dist)
@@ -78,20 +74,14 @@ workflow STRAINPHLAN {
             samplesheet,
             metaphlan_table,
         )
-        ch_versions = ch_versions.mix(STRAINPHLAN_CALCULATETHRESHOLD.out.versions)
-        
-        ch_sharing = STRAINPHLAN_CALCULATETHRESHOLD.out.sharing.collect { it }
-        ch_thresholds = STRAINPHLAN_CALCULATETHRESHOLD.out.sharing.collect { it[1] }
-        ch_sharing.view()
+
+        ch_sharing = STRAINPHLAN_CALCULATETHRESHOLD.out.sharing.collect()
+        ch_thresholds = STRAINPHLAN_CALCULATETHRESHOLD.out.thresholds.collect()
 
         STRAINPHLAN_MERGETABLES(
             ch_sharing,
             ch_thresholds
         )
-        ch_versions = ch_versions.mix(STRAINPHLAN_MERGETABLES.out.versions)
     }
-
-    emit:
-    versions = ch_versions                     // channel: [ versions.yml ]
 }
 

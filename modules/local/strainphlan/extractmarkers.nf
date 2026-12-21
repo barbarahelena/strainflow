@@ -11,13 +11,9 @@ process STRAINPHLAN_EXTRACTMARKERS {
 
     output:
     tuple val(clade), path("db_markers/*.fna")  , emit: dbmarkers
-    path "versions.yml"                         , emit: versions
-
-    when:
-    task.ext.when == null || task.ext.when
+    tuple val("${task.process}"), val('strainphlan'), eval('strainphlan --version -o . 2>&1 | grep -o "version [^ ]*" | head -n1 | cut -d " " -f2'), topic: versions
 
     script:
-    def args = task.ext.args ?: ''
     """
     mkdir db_markers
     INDEX=\$(find -L $database/ -name "*.pkl")
@@ -27,21 +23,11 @@ process STRAINPHLAN_EXTRACTMARKERS {
         -c $clade \\
         -o db_markers \\
         -d \$INDEX
-
-    cat <<-END_VERSIONS > versions.yml
-    "${task.process}":
-        strainphlan: \$(strainphlan --version |& sed '1!d ; s/StrainPhlAn //')
-    END_VERSIONS
     """
 
     stub:
-    def args = task.ext.args ?: ''
-    def prefix = task.ext.prefix ?: "${meta.id}"
     """
-
-    cat <<-END_VERSIONS > versions.yml
-    "${task.process}":
-        strainphlan: \$(strainphlan --version |& sed '1!d ; s/StrainPhlAn //')
-    END_VERSIONS
+    mkdir db_markers
+    touch db_markers/${clade}.fna
     """
 }

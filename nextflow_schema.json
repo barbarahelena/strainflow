@@ -1,16 +1,20 @@
 {
-    "$schema": "http://json-schema.org/draft-07/schema",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://raw.githubusercontent.com/nf-core/strainflow/master/nextflow_schema.json",
     "title": "nf-core/strainflow pipeline parameters",
     "description": "strainphlan pipeline",
     "type": "object",
-    "definitions": {
+    "$defs": {
         "input_output_options": {
             "title": "Input/output options",
             "type": "object",
             "fa_icon": "fas fa-terminal",
             "description": "Define where the pipeline should find input data and save output data.",
-            "required": ["input", "outdir"],
+            "required": [
+                "input",
+                "profiles",
+                "outdir"
+            ],
             "properties": {
                 "input": {
                     "type": "string",
@@ -22,6 +26,14 @@
                     "description": "Path to comma-separated file containing information about the samples in the experiment.",
                     "help_text": "You will need to create a design file with information about the samples in your experiment before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row.",
                     "fa_icon": "fas fa-file-csv"
+                },
+                "profiles": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Path to the merged MetaPhlAn abundance table of all samples.",
+                    "help_text": "Tab-separated merged MetaPhlAn profile (e.g. from `merge_metaphlan_tables.py`). It is used to add taxonomy to the SGBs in the threshold tables.",
+                    "fa_icon": "fas fa-table"
                 },
                 "outdir": {
                     "type": "string",
@@ -134,8 +146,11 @@
             "help_text": "These options are common to all nf-core pipelines and allow you to customise some of the core preferences for how the pipeline runs.\n\nTypically these options would be set in a Nextflow config file loaded for all pipeline runs, such as `~/.nextflow/config`.",
             "properties": {
                 "help": {
-                    "type": "boolean",
-                    "description": "Display help text.",
+                    "type": [
+                        "boolean",
+                        "string"
+                    ],
+                    "description": "Display the help message.",
                     "fa_icon": "fas fa-question-circle",
                     "hidden": true
                 },
@@ -151,7 +166,14 @@
                     "description": "Method used to save pipeline results to output directory.",
                     "help_text": "The Nextflow `publishDir` option specifies which intermediate files should be saved to the output directory. This option tells the pipeline what method should be used to move these files. See [Nextflow docs](https://www.nextflow.io/docs/latest/process.html#publishdir) for details.",
                     "fa_icon": "fas fa-copy",
-                    "enum": ["symlink", "rellink", "link", "copy", "copyNoFollow", "move"],
+                    "enum": [
+                        "symlink",
+                        "rellink",
+                        "link",
+                        "copy",
+                        "copyNoFollow",
+                        "move"
+                    ],
                     "hidden": true
                 },
                 "email_on_fail": {
@@ -214,65 +236,65 @@
                     "fa_icon": "fas fa-check-square",
                     "hidden": true
                 },
-                "validationShowHiddenParams": {
+                "help_full": {
                     "type": "boolean",
+                    "description": "Display the full detailed help message.",
+                    "fa_icon": "fas fa-question-circle",
+                    "hidden": true
+                },
+                "show_hidden": {
+                    "type": "boolean",
+                    "description": "Display hidden parameters in the help message (only works when --help or --help_full are provided).",
                     "fa_icon": "far fa-eye-slash",
-                    "description": "Show all params when using `--help`",
-                    "hidden": true,
-                    "help_text": "By default, parameters set as _hidden_ in the schema are not shown on the command line when a user runs with `--help`. Specifying this option will tell the pipeline to show all parameters."
+                    "hidden": true
                 },
-                "validationFailUnrecognisedParams": {
-                    "type": "boolean",
-                    "fa_icon": "far fa-check-circle",
-                    "description": "Validation of parameters fails when an unrecognised parameter is found.",
-                    "hidden": true,
-                    "help_text": "By default, when an unrecognised parameter is found, it returns a warinig."
-                },
-                "validationLenientMode": {
-                    "type": "boolean",
-                    "fa_icon": "far fa-check-circle",
-                    "description": "Validation of parameters in lenient more.",
-                    "hidden": true,
-                    "help_text": "Allows string values that are parseable as numbers or booleans. For further information see [JSONSchema docs](https://github.com/everit-org/json-schema#lenient-mode)."
+                "trace_report_suffix": {
+                    "type": "string",
+                    "description": "Suffix to add to the trace report filename. Default is the date and time in the format yyyy-MM-dd_HH-mm-ss.",
+                    "fa_icon": "far fa-calendar",
+                    "hidden": true
                 }
             }
         }
     },
     "allOf": [
         {
-            "$ref": "#/definitions/input_output_options"
+            "$ref": "#/$defs/input_output_options"
         },
         {
-            "$ref": "#/definitions/institutional_config_options"
+            "$ref": "#/$defs/institutional_config_options"
         },
         {
-            "$ref": "#/definitions/max_job_request_options"
+            "$ref": "#/$defs/max_job_request_options"
         },
         {
-            "$ref": "#/definitions/generic_options"
+            "$ref": "#/$defs/generic_options"
         }
     ],
     "properties": {
-        "genome": {
-            "type": "string"
-        },
-        "igenomes_ignore": {
-            "type": "boolean"
-        },
-        "fasta": {
-            "type": "string"
+        "metaphlan_index": {
+            "type": "string",
+            "default": "mpa_vJan25_CHOCOPhlAnSGB_202503",
+            "description": "MetaPhlAn database index to install and use for StrainPhlAn.",
+            "help_text": "Must be the database the input .sam.bz2 files were made with. The default is the database of MetaPhlAn 4.2."
         },
         "sample_with_n_markers": {
             "type": "integer",
-            "default": 20
+            "default": 20,
+            "description": "Minimum number of markers for a sample to be primary (StrainPhlAn --sample_with_n_markers)."
         },
         "marker_in_n_samples": {
             "type": "integer",
-            "default": 50
+            "default": 50,
+            "description": "Minimum percentage of primary samples to keep a marker (StrainPhlAn --marker_in_n_samples_perc)."
         },
         "phylophlan_mode": {
             "type": "string",
-            "default": "accurate"
+            "default": "accurate",
+            "enum": [
+                "accurate",
+                "fast"
+            ]
         },
         "mutation_rates": {
             "type": "boolean",
@@ -280,7 +302,8 @@
         },
         "sample_markers_filter": {
             "type": "integer",
-            "default": 10
+            "default": 10,
+            "description": "Minimum number of markers after filtering to keep a sample (StrainPhlAn --sample_with_n_markers_after_filt)."
         }
     }
 }

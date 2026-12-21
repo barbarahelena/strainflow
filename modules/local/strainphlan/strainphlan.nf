@@ -13,17 +13,13 @@ process STRAINPHLAN_STRAINPHLAN {
     val     sample_markers_filter
     val     phylophlan_mode
     val     mutation_rates
-    
 
     output:
     tuple val(clade), path("strainphlan_output/$clade/RAxML_bestTree.*.StrainPhlAn4.tre")   , emit: tree
 	tuple val(clade), path ("strainphlan_output/$clade/*.info")                             , emit: info
 	tuple val(clade), path ("strainphlan_output/$clade/*.StrainPhlAn4_concatenated.aln")    , emit: aln
     path "strainphlan_output/$clade/*_mutation_rates/*"                                     , emit: mutrate
-    path "versions.yml"                                                                     , emit: versions
-
-    when:
-    task.ext.when == null || task.ext.when
+    tuple val("${task.process}"), val('strainphlan'), eval('strainphlan --version -o . 2>&1 | grep -o "version [^ ]*" | head -n1 | cut -d " " -f2'), topic: versions
 
     script:
     def args = task.ext.args ?: ''
@@ -48,24 +44,16 @@ process STRAINPHLAN_STRAINPHLAN {
         $filt \\
         $args \\
         --sample_with_n_markers ${sample_with_n_markers} \\
-        --marker_in_n_samples ${marker_in_n_samples} \\
+        --marker_in_n_samples_perc ${marker_in_n_samples} \\
         --phylophlan_mode ${phylophlan_mode}
-
-    cat <<-END_VERSIONS > versions.yml
-    "${task.process}":
-        strainphlan: \$(strainphlan --version |& sed '1!d ; s/StrainPhlAn //')
-    END_VERSIONS
     """
 
     stub:
-    def args = task.ext.args ?: ''
-    
     """
-    touch ${prefix}.bam
-
-    cat <<-END_VERSIONS > versions.yml
-    "${task.process}":
-        strainphlan: \$(strainphlan --version |& sed '1!d ; s/StrainPhlAn //')
-    END_VERSIONS
+    mkdir -p "strainphlan_output/${clade}/${clade}_mutation_rates"
+    touch "strainphlan_output/${clade}/RAxML_bestTree.${clade}.StrainPhlAn4.tre"
+    touch "strainphlan_output/${clade}/${clade}.info"
+    touch "strainphlan_output/${clade}/${clade}.StrainPhlAn4_concatenated.aln"
+    touch "strainphlan_output/${clade}/${clade}_mutation_rates/${clade}.tsv"
     """
 }

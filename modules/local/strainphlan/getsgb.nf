@@ -10,11 +10,9 @@ process STRAINPHLAN_GETSGB {
 
     output:
     path("clades/*.tsv")                   , emit: clades
-    path "versions.yml"                    , emit: versions
+    tuple val("${task.process}"), val('strainphlan'), eval('strainphlan --version -o . 2>&1 | grep -o "version [^ ]*" | head -n1 | cut -d " " -f2'), topic: versions
 
     script:
-    def args = task.ext.args ?: ''
-
     """
     INDEX=\$(find -L $database/ -name "*.pkl")
     [ -z "\$INDEX" ] && echo "Pickle file not found in $database" 1>&2 && exit 1
@@ -26,24 +24,15 @@ process STRAINPHLAN_GETSGB {
         --mutation_rates \\
         -n ${task.cpus} \\
         --sample_with_n_markers 20 \\
-        --marker_in_n_samples 50 \\
+        --marker_in_n_samples_perc 50 \\
         --sample_with_n_markers_after_filt 10 \\
 		--print_clades_only \\
         -o clades
-
-    cat <<-END_VERSIONS > versions.yml
-    "${task.process}":
-        strainphlan: \$(strainphlan --version |& sed '1!d ; s/StrainPhlAn //')
-    END_VERSIONS
     """
 
     stub:
-    def args = task.ext.args ?: ''
     """
-
-    cat <<-END_VERSIONS > versions.yml
-    "${task.process}":
-        strainphlan: \$(strainphlan --version |& sed '1!d ; s/StrainPhlAn //')
-    END_VERSIONS
+    mkdir clades
+    printf "Clade\\nt__SGB1\\n" > clades/clades.tsv
     """
 }

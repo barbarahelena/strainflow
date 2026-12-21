@@ -1,5 +1,5 @@
 {
-    "$schema": "http://json-schema.org/draft-07/schema",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://raw.githubusercontent.com/nf-core/strainflow/master/assets/schema_input.json",
     "title": "strainflow pipeline - params.input schema",
     "description": "Schema for the file provided with params.input",
@@ -11,14 +11,17 @@
                 "type": "string",
                 "pattern": "^\\S+$",
                 "errorMessage": "Sample name must be provided and cannot contain spaces",
-                "meta": ["id"]
+                "meta": [
+                    "id"
+                ]
             },
             "subjectID": {
                 "type": "string",
-                "format": "string",
                 "pattern": "^\\S+$",
                 "errorMessage": "Subject name must be provided and cannot contain spaces",
-                "meta": ["subject"]
+                "meta": [
+                    "subject"
+                ]
             },
             "sambz": {
                 "type": "string",
@@ -26,8 +29,18 @@
                 "exists": true,
                 "pattern": "^\\S+\\.sam\\.bz2$",
                 "errorMessage": "Sambz2 file cannot contain spaces and must have extension '.sam.bz2'"
+            },
+            "timepoint": {
+                "description": "Timepoint of the sample; used by the strain-sharing threshold step."
             }
         },
-        "required": ["sampleID", "subjectID", "sambz"]
-    }
+        "required": [
+            "sampleID",
+            "subjectID",
+            "sambz"
+        ]
+    },
+    "uniqueEntries": [
+        "sampleID"
+    ]
 }
