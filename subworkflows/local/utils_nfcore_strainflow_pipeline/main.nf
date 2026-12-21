@@ -90,7 +90,7 @@ workflow PIPELINE_INITIALISATION {
     emit:
     samplesheet = ch_samplesheet                                // channel: [ val(meta), [ path(sambz) ] ]
     metadata    = channel.value(file(input, checkIfExists: true)) // channel: path(samplesheet)
-    profiles    = profiles
+    profiles    = channel.value(file(profiles, checkIfExists: true))   // channel: path(merged MetaPhlAn table)
 }
 
 /*
