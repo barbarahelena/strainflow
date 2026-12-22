@@ -45,7 +45,14 @@ process STRAINPHLAN_STRAINPHLAN {
         $args \\
         --sample_with_n_markers ${sample_with_n_markers} \\
         --marker_in_n_samples_perc ${marker_in_n_samples} \\
-        --phylophlan_mode ${phylophlan_mode}
+        --phylophlan_mode ${phylophlan_mode} \\
+        2>&1 | tee strainphlan.log || {
+            rc=\$?
+            # StrainPhlAn exits with 1 for every error: use 42 for clades with too few samples,
+            # so that conf/base.config can skip these without retrying
+            grep -q "Phylogeny can not be inferred" strainphlan.log && exit 42
+            exit \$rc
+        }
     """
 
     stub:
